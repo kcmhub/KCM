@@ -21,9 +21,21 @@ Access:
 
 * 🖥️ UI: [http://localhost](http://localhost)
 
+First sign in: the user is `admin`. The compose file has no default password. At the first start the API generates a
+random password and prints it once in its log:
+
+```bash
+docker logs kcm-api 2>&1 | grep "Default user created"
+```
+
+The first sign in with this password asks for a new one. To choose the password instead, set `KCM_DEFAULT_PASSWORD`
+before the first start (for example `KCM_DEFAULT_PASSWORD='a-long-passphrase' docker compose up -d`, or a `.env` file
+next to `docker-compose.yml`). Either way the password is only used when the `admin` user does not exist yet: it is
+never reset at a restart.
+
 At the first start the API generates its two key pairs in `00_kcm_with_docker_compose/data/keys` (`jwt/` signs the
 sessions, `encryption/` protects the secrets stored in the database). Back up this directory with the database, and
-never share it. Set `KCM_DEFAULT_PASSWORD` before the first start, or change the `admin` password right away.
+never share it.
 
 The compose file pins a KCM version (`kafkaetech/kcm-api` and `kafkaetech/kcm-ui`, always the same version). To upgrade,
 back up the database and `data/keys`, set the new version on both images, then run `docker compose pull && docker compose up -d`.
@@ -83,10 +95,10 @@ kubectl create namespace kcm
 kubectl -n kcm create secret generic kcm-api-keys --from-file=keys
 
 # KCM with the embedded PostgreSQL and Redis
-helm upgrade --install kcm oci://registry-1.docker.io/kafkaetech/kcm --version 1.7.0 -n kcm   --set ingress.host=kcm.example.com   --set ui.runtimeConfig.apiUrl=http://kcm.example.com   --set ui.runtimeConfig.wsUrl=ws://kcm.example.com   --set postgres.enabled=true --set redis.enabled=true
+helm upgrade --install kcm oci://registry-1.docker.io/kafkaetech/kcm --version 1.7.1 -n kcm   --set ingress.host=kcm.example.com   --set ui.runtimeConfig.apiUrl=http://kcm.example.com   --set ui.runtimeConfig.wsUrl=ws://kcm.example.com   --set postgres.enabled=true --set redis.enabled=true
 ```
 
-The chart has no default password: the `admin` password is generated at install, `helm install` prints the command to read it. Every value is documented by `helm show values oci://registry-1.docker.io/kafkaetech/kcm --version 1.7.0`; the environment variables below go under `api.env` (the passwords under `api.secret`).
+The chart has no default password: the `admin` password is generated at install, `helm install` prints the command to read it. Every value is documented by `helm show values oci://registry-1.docker.io/kafkaetech/kcm --version 1.7.1`; the environment variables below go under `api.env` (the passwords under `api.secret`).
 
 ---
 
@@ -106,10 +118,10 @@ KCM can be fully configured via environment variables. The values below are the 
 | `KCM_SESSION_CHECK_CACHE_SECONDS` | `30`               | Since 1.4.0. Seconds each API instance caches the session state of a user (account enabled, session version): a revoked session is refused everywhere within this delay.                                       |
 | `KCM_LOGIN_MAX_FAILURES`     | `5`                     | Since 1.4.0. Failed password sign ins of one username from one address before a lock (4 times more from any address lock the username).                                                                        |
 | `KCM_LOGIN_LOCK_MINUTES`     | `15`                    | Since 1.4.0. Duration of that lock, in minutes.                                                                                                                                                                  |
-| `KCM_REDIRECT_ALLOWLIST`     | `http://localhost:4200` | Comma-separated list of allowed **redirect origins** after login (format: `scheme://host[:port]`, no trailing slash). Paths are ignored during validation. Example: `https://app.kcmhub.io,http://localhost:4200` |
+| `KCM_REDIRECT_ALLOWLIST`     | `http://localhost:4200` | Comma-separated list of the **origins of the UI** (format: `scheme://host[:port]`, no trailing slash): allowed redirects after login, and since 1.7.1 the only origins allowed to call the API and its WebSocket endpoints from a browser (CORS). When the UI and the API have different origins, as in this compose file (`http://localhost` and `http://localhost:8080`), list the address you open the UI with. Example: `https://app.kcmhub.io,http://localhost:4200` |
 | `KCM_DEFAULT_REDIRECT`       | `http://localhost:4200` | Default post-login/logout redirect URL (should be one of the allowed origins or a safe same-origin path).                                                                                                         |
 | `KCM_DEFAULT_USER_ENABLED`   | `true`                  | Whether to enable the built-in default admin user (intended for first setup or demos only).                                                                                                                       |
-| `KCM_DEFAULT_PASSWORD`       | `admin` (application: empty) | Password of the default admin user when it is enabled. Since 1.4.0, when empty a random password is generated and printed once in the API log.                                                              |
+| `KCM_DEFAULT_PASSWORD`       | empty                   | Password of the default admin user, used only when that user is created. When empty (the default since 1.7.1 in this compose file) a random password is generated, printed once in the API log, and changed at the first sign in. |
 
 ### 🔸 License management
 

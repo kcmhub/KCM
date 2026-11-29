@@ -26,7 +26,7 @@ services:
       retries: 20
 
   kcm-api:
-    image: kafkaetech/kcm-api:1.7.0  # pinned: change both versions together to upgrade
+    image: kafkaetech/kcm-api:1.7.1  # pinned: change both versions together to upgrade
     restart: unless-stopped
     container_name: kcm-api
     depends_on:
@@ -44,9 +44,12 @@ services:
       KCM_REDIRECT_ALLOWLIST: "http://localhost"
       KCM_DEFAULT_REDIRECT: "http://localhost"
 
-      # Default user
+      # Default user "admin". No default password: when KCM_DEFAULT_PASSWORD is not set, the API generates a
+      # random password at the first start and prints it once in its log (docker logs kcm-api), and the first
+      # sign in asks for a new one. To choose it instead, set KCM_DEFAULT_PASSWORD (shell or .env file) before
+      # the first start.
       KCM_DEFAULT_USER_ENABLED: "true"
-      KCM_DEFAULT_PASSWORD: ${KCM_DEFAULT_PASSWORD:-admin}
+      KCM_DEFAULT_PASSWORD: ${KCM_DEFAULT_PASSWORD:-}
 
       # License
       KCM_LICENSE_PATH: "/app/license/license.json"
@@ -148,7 +151,7 @@ services:
       - kcm-net
 
   kcm-ui:
-    image: kafkaetech/kcm-ui:1.7.0
+    image: kafkaetech/kcm-ui:1.7.1
     restart: unless-stopped
     container_name: kcm-ui
     depends_on:
