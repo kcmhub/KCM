@@ -105,7 +105,8 @@ services:
       KCM_LOGIN_LOCK_MINUTES: "15"
       KCM_SA_TOKEN_DEFAULT_VALIDITY_DAYS: "90"
       KCM_SA_TOKEN_MAX_VALIDITY_DAYS: "365"
-      KCM_SA_LEGACY_JWT_ACCEPTED: "true"
+      # Service account JWTs issued before 1.4.0: refused by default since 1.8.0 ("true" accepts them until they expire)
+      KCM_SA_LEGACY_JWT_ACCEPTED: "false"
 
       # JWT persistence
       KCM_JWT_PERSISTENCE_MODE: "JDBC"
@@ -129,6 +130,22 @@ services:
       KCM_ASSISTANT_OLLAMA_URL: "http://host.docker.internal:11434"
       KCM_ASSISTANT_MODEL: "gemma3:4b"
       KCM_ASSISTANT_TIMEOUT_SECONDS: "120"
+
+      # Retention of the history in days (since 1.8.0), purged daily; 0 = kept forever
+      KCM_RETENTION_CRON: "0 30 3 * * *"
+      KCM_RETENTION_AUDIT_DAYS: "365"
+      KCM_RETENTION_SCENARIO_EXECUTIONS_DAYS: "90"
+      KCM_RETENTION_TRAFFIC_DAYS: "180"
+
+      # Log lines (since 1.8.0): "text" or "json" (one JSON object per line, with the request id)
+      KCM_LOG_FORMAT: "text"
+
+      # Prometheus scraper token (since 1.8.0): opens /actuator/prometheus only, at least 32 characters. Empty: the
+      # endpoint is for the global administrators only. Set it in a .env file, never in this file.
+      KCM_METRICS_SCRAPE_TOKEN: ${KCM_METRICS_SCRAPE_TOKEN:-}
+
+      # Extra JVM flags (since 1.8.0)
+      JAVA_OPTS: ""
 
       # Audit event stream for SIEMs (since 1.4.1, Enterprise edition): every audit event also written on stdout
       # as one JSON line (logger kcm.audit). Stays off with a WARN at startup without an Enterprise license.
