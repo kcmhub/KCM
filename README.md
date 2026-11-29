@@ -256,6 +256,16 @@ A daily job deletes the history older than its retention, on one API instance on
 | `KCM_RETENTION_SCENARIO_EXECUTIONS_DAYS` | `90`           | Finished test scenario executions and their step results.           |
 | `KCM_RETENTION_TRAFFIC_DAYS`             | `180`          | Message traffic of the clusters, topics and partitions.             |
 
+### 🔸 Consumer groups health (since 1.8.0)
+
+The Health tab of the Consumer Groups page analyzes every group on demand. Historical signals need metrics enabled on the cluster.
+
+| Variable                                  | Default | Description                                                                                                                         |
+| ----------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `KCM_CG_HEALTH_TIME_BUDGET_MS`            | `30000` | Time budget of one analysis. Raise it on a large cluster, lower it behind a proxy with a shorter HTTP timeout; what is not read in time is reported as partial. |
+| `KCM_CG_HEALTH_MAX_GROUPS`                | `2000`  | Groups analyzed at most; beyond that the result is truncated (first groups by name).                                                |
+| `KCM_CG_STATE_OBSERVATION_RETENTION_DAYS` | `30`    | Days a group no longer listed stays in the observed states, shown in the Disappeared section of the analysis.                       |
+
 ### 🔸 Logs, monitoring and JVM (since 1.8.0)
 
 Every log line of an HTTP request carries its request id: the `X-Request-Id` header of the request when it is a valid token (letters, digits, `. _ : -`, at most 128 characters), a generated one otherwise. The id is returned in the `X-Request-Id` response header and in the error bodies, and stored as the `traceId` of the audit events.

@@ -137,6 +137,12 @@ services:
       KCM_RETENTION_SCENARIO_EXECUTIONS_DAYS: "90"
       KCM_RETENTION_TRAFFIC_DAYS: "180"
 
+      # Consumer groups health analysis (since 1.8.0): time budget of one analysis, groups analyzed at most, and days a
+      # group no longer listed stays in the observed states
+      KCM_CG_HEALTH_TIME_BUDGET_MS: "30000"
+      KCM_CG_HEALTH_MAX_GROUPS: "2000"
+      KCM_CG_STATE_OBSERVATION_RETENTION_DAYS: "30"
+
       # Log lines (since 1.8.0): "text" or "json" (one JSON object per line, with the request id)
       KCM_LOG_FORMAT: "text"
 
