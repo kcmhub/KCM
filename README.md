@@ -40,6 +40,21 @@ never share it.
 The compose file pins a KCM version (`kafkaetech/kcm-api` and `kafkaetech/kcm-ui`, always the same version). To upgrade,
 back up the database and `data/keys`, set the new version on both images, then run `docker compose pull && docker compose up -d`.
 
+### ⚠️ Upgrade to 1.8.0: the API runs as a non-root user
+
+From 1.8.0 the kcm-api image runs KCM as the user `kcm` (uid 10001) instead of root, and has a health check
+(`docker ps` shows `healthy` once KCM answers). The files written by older versions in `data/keys`, `data/files` and
+the license and evaluation volumes belong to root: at startup, the container hands them over to uid 10001 once, then
+runs KCM as that user. Nothing to do with this compose file.
+
+When a mount cannot be handed over (a read only mount such as `./data/keys:ro` in a modified copy, with key files
+readable by their owner only), the API keeps running as root and its log says which file to fix:
+
+```bash
+docker logs kcm-api 2>&1 | grep kcm-entrypoint
+sudo chown -R 10001 ./data/keys ./data/files    # then: docker compose up -d
+```
+
 ### ⚠️ Upgrade from 1.2.0 or earlier: regenerate the keys and change your secrets
 
 Up to 1.2.0 this repository shipped a key pair in `data/keys` (`private.pem` / `public.pem`), used both to sign
@@ -95,10 +110,10 @@ kubectl create namespace kcm
 kubectl -n kcm create secret generic kcm-api-keys --from-file=keys
 
 # KCM with the embedded PostgreSQL and Redis
-helm upgrade --install kcm oci://registry-1.docker.io/kafkaetech/kcm --version 1.7.2 -n kcm   --set ingress.host=kcm.example.com   --set ui.runtimeConfig.apiUrl=http://kcm.example.com   --set ui.runtimeConfig.wsUrl=ws://kcm.example.com   --set postgres.enabled=true --set redis.enabled=true
+helm upgrade --install kcm oci://registry-1.docker.io/kafkaetech/kcm --version 1.8.0 -n kcm   --set ingress.host=kcm.example.com   --set ui.runtimeConfig.apiUrl=http://kcm.example.com   --set ui.runtimeConfig.wsUrl=ws://kcm.example.com   --set postgres.enabled=true --set redis.enabled=true
 ```
 
-The chart has no default password: the `admin` password is generated at install, `helm install` prints the command to read it. Every value is documented by `helm show values oci://registry-1.docker.io/kafkaetech/kcm --version 1.7.2`; the environment variables below go under `api.env` (the passwords under `api.secret`).
+The chart has no default password: the `admin` password is generated at install, `helm install` prints the command to read it. Every value is documented by `helm show values oci://registry-1.docker.io/kafkaetech/kcm --version 1.8.0`; the environment variables below go under `api.env` (the passwords under `api.secret`).
 
 ---
 
@@ -116,7 +131,7 @@ KCM can be fully configured via environment variables. The values below are the 
 | `KCM_COOKIE_MAX_AGE_SECONDS` | `86400`                 | Lifetime of the authentication cookie in seconds.                                                                                                                                                                 |
 | `KCM_COOKIE_SAME_SITE`       | `Lax`                   | Since 1.4.0. SameSite of the authentication cookie. `None` only when the UI runs on another site than the API, over HTTPS.                                                                                       |
 | `KCM_SESSION_CHECK_CACHE_SECONDS` | `30`               | Since 1.4.0. Seconds each API instance caches the session state of a user (account enabled, session version): a revoked session is refused everywhere within this delay.                                       |
-| `KCM_LOGIN_MAX_FAILURES`     | `5`                     | Since 1.4.0. Failed password sign ins of one username from one address before a lock (4 times more from any address lock the username).                                                                        |
+| `KCM_LOGIN_MAX_FAILURES`     | `5`                     | Since 1.4.0. Failed password sign ins of one username from one address before a lock. 4 times more from any address lock the username for a third of `KCM_LOGIN_LOCK_MINUTES`, except from the addresses it signed in from. Since 1.8.0 the counters live in Redis: shared by the API replicas and kept across restarts. |
 | `KCM_LOGIN_LOCK_MINUTES`     | `15`                    | Since 1.4.0. Duration of that lock, in minutes.                                                                                                                                                                  |
 | `KCM_REDIRECT_ALLOWLIST`     | `http://localhost:4200` | Comma-separated list of the **origins of the UI** (format: `scheme://host[:port]`, no trailing slash): allowed redirects after login, and since 1.7.1 the only origins allowed to call the API and its WebSocket endpoints from a browser (CORS). When the UI and the API have different origins, as in this compose file (`http://localhost` and `http://localhost:8080`), list the address you open the UI with. Example: `https://app.kcmhub.io,http://localhost:4200` |
 | `KCM_DEFAULT_REDIRECT`       | `http://localhost:4200` | Default post-login/logout redirect URL (should be one of the allowed origins or a safe same-origin path).                                                                                                         |
@@ -150,7 +165,7 @@ Service accounts sign in with opaque tokens (`Authorization: Bearer kcm_sa_...`)
 | ------------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------- |
 | `KCM_SA_TOKEN_DEFAULT_VALIDITY_DAYS` | `90`    | Validity of a new token when none is given.                                                                     |
 | `KCM_SA_TOKEN_MAX_VALIDITY_DAYS`     | `365`   | Maximum validity of a token.                                                                                    |
-| `KCM_SA_LEGACY_JWT_ACCEPTED`         | `true`  | Service account JWTs issued before 1.4.0 stay valid until they expire. Set `false` to refuse them at once.      |
+| `KCM_SA_LEGACY_JWT_ACCEPTED`         | `false` | Service account JWTs issued before 1.4.0: refused since 1.8.0 (`true` before). Set `true` to accept them until they expire. |
 
 ### 🔸 JWT configuration
 
@@ -229,6 +244,39 @@ Every audit event can also be written on the standard output of kcm-api as one J
 | `KCM_AUDIT_LOG_ENABLED` | `false` | Writes every audit event as one JSON line on stdout. |
 
 Fields of a line: `schemaVersion`, `id`, `timestamp`, `action`, `status`, `actor` (`user`, `type`), `resourceType`, `resourceId`, `clusterId`, `kcmGroupId`, `durationMs`, `ip`, `userAgent`, `traceId`, `meta`, `errorMessage`. Fields may be added in later versions, never renamed or removed.
+
+### 🔸 Retention of the history (since 1.8.0)
+
+A daily job deletes the history older than its retention, on one API instance only. `0` keeps the rows forever. The lag history (7 days) and the connector status history (`KCM_CONNECT_STATUS_HISTORY_RETENTION_DAYS`) keep their own retention.
+
+| Variable                                 | Default        | Description                                                         |
+| ---------------------------------------- | -------------- | ------------------------------------------------------------------- |
+| `KCM_RETENTION_CRON`                     | `0 30 3 * * *` | When the purge runs (Spring cron with 6 fields, time of the server). |
+| `KCM_RETENTION_AUDIT_DAYS`               | `365`          | Audit events.                                                       |
+| `KCM_RETENTION_SCENARIO_EXECUTIONS_DAYS` | `90`           | Finished test scenario executions and their step results.           |
+| `KCM_RETENTION_TRAFFIC_DAYS`             | `180`          | Message traffic of the clusters, topics and partitions.             |
+
+### 🔸 Consumer groups health (since 1.8.0)
+
+The Health tab of the Consumer Groups page analyzes every group on demand. Historical signals need metrics enabled on the cluster.
+
+| Variable                                  | Default | Description                                                                                                                         |
+| ----------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `KCM_CG_HEALTH_TIME_BUDGET_MS`            | `30000` | Time budget of one analysis. Raise it on a large cluster, lower it behind a proxy with a shorter HTTP timeout; what is not read in time is reported as partial. |
+| `KCM_CG_HEALTH_MAX_GROUPS`                | `2000`  | Groups analyzed at most; beyond that the result is truncated (first groups by name).                                                |
+| `KCM_CG_STATE_OBSERVATION_RETENTION_DAYS` | `30`    | Days a group no longer listed stays in the observed states, shown in the Disappeared section of the analysis.                       |
+
+### 🔸 Logs, monitoring and JVM (since 1.8.0)
+
+Every log line of an HTTP request carries its request id: the `X-Request-Id` header of the request when it is a valid token (letters, digits, `. _ : -`, at most 128 characters), a generated one otherwise. The id is returned in the `X-Request-Id` response header and in the error bodies, and stored as the `traceId` of the audit events.
+
+`/actuator/prometheus` exposes the JVM metrics and the KCM ones (`kcm_job_*` for the background jobs, `kcm_admin_client_*` for the calls to Kafka, `kcm_audit_events_lost_total`, `kcm_retention_deleted_total`). It is open to the global administrators, or to a scraper sending the token below as a bearer token. The state of the background jobs is also shown in *Settings > System > Background Jobs*.
+
+| Variable                   | Default | Description                                                                                                             |
+| -------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `KCM_LOG_FORMAT`           | `text`  | `json`: one JSON object per line (Elastic Common Schema, with `requestId`), for a log collector.                        |
+| `KCM_METRICS_SCRAPE_TOKEN` | (none)  | Token of the Prometheus scraper, at least 32 characters (for example `openssl rand -hex 32`). Opens `/actuator/prometheus` only. Set it in a `.env` file. |
+| `JAVA_OPTS`                | (none)  | Extra JVM flags. With a memory limit on the container, the heap is 75% of it.                                           |
 
 ### 🔸 KCM as code secrets (since 1.6.0, Team and Enterprise editions)
 
