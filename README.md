@@ -110,10 +110,10 @@ kubectl create namespace kcm
 kubectl -n kcm create secret generic kcm-api-keys --from-file=keys
 
 # KCM with the embedded PostgreSQL and Redis
-helm upgrade --install kcm oci://registry-1.docker.io/kafkaetech/kcm --version 1.8.0 -n kcm   --set ingress.host=kcm.example.com   --set ui.runtimeConfig.apiUrl=http://kcm.example.com   --set ui.runtimeConfig.wsUrl=ws://kcm.example.com   --set postgres.enabled=true --set redis.enabled=true
+helm upgrade --install kcm oci://registry-1.docker.io/kafkaetech/kcm --version 1.9.0 -n kcm   --set ingress.host=kcm.example.com   --set ui.runtimeConfig.apiUrl=http://kcm.example.com   --set ui.runtimeConfig.wsUrl=ws://kcm.example.com   --set postgres.enabled=true --set redis.enabled=true
 ```
 
-The chart has no default password: the `admin` password is generated at install, `helm install` prints the command to read it. Every value is documented by `helm show values oci://registry-1.docker.io/kafkaetech/kcm --version 1.8.0`; the environment variables below go under `api.env` (the passwords under `api.secret`).
+The chart has no default password: the `admin` password is generated at install, `helm install` prints the command to read it. Every value is documented by `helm show values oci://registry-1.docker.io/kafkaetech/kcm --version 1.9.0`; the environment variables below go under `api.env` (the passwords under `api.secret`).
 
 ---
 
@@ -262,7 +262,7 @@ The Health tab of the Consumer Groups page analyzes every group on demand. Histo
 
 | Variable                                  | Default | Description                                                                                                                         |
 | ----------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `KCM_CG_HEALTH_TIME_BUDGET_MS`            | `30000` | Time budget of one analysis. Raise it on a large cluster, lower it behind a proxy with a shorter HTTP timeout; what is not read in time is reported as partial. |
+| `KCM_CG_HEALTH_TIME_BUDGET_MS`            | `30000` | Time budget of one analysis of the consumer groups and, since 1.9.0, of the topic hygiene. Raise it on a large cluster, lower it behind a proxy with a shorter HTTP timeout; what is not read in time is reported as partial. |
 | `KCM_CG_HEALTH_MAX_GROUPS`                | `2000`  | Groups analyzed at most; beyond that the result is truncated (first groups by name).                                                |
 | `KCM_CG_STATE_OBSERVATION_RETENTION_DAYS` | `30`    | Days a group no longer listed stays in the observed states, shown in the Disappeared section of the analysis.                       |
 
