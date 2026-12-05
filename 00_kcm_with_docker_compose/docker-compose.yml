@@ -26,7 +26,7 @@ services:
       retries: 20
 
   kcm-api:
-    image: kafkaetech/kcm-api:1.8.0  # pinned: change both versions together to upgrade
+    image: kafkaetech/kcm-api:1.9.0  # pinned: change both versions together to upgrade
     restart: unless-stopped
     container_name: kcm-api
     depends_on:
@@ -138,7 +138,7 @@ services:
       KCM_RETENTION_TRAFFIC_DAYS: "180"
 
       # Consumer groups health analysis (since 1.8.0): time budget of one analysis, groups analyzed at most, and days a
-      # group no longer listed stays in the observed states
+      # group no longer listed stays in the observed states. Since 1.9.0 the time budget also covers the topic hygiene analysis
       KCM_CG_HEALTH_TIME_BUDGET_MS: "30000"
       KCM_CG_HEALTH_MAX_GROUPS: "2000"
       KCM_CG_STATE_OBSERVATION_RETENTION_DAYS: "30"
@@ -174,7 +174,7 @@ services:
       - kcm-net
 
   kcm-ui:
-    image: kafkaetech/kcm-ui:1.8.0
+    image: kafkaetech/kcm-ui:1.9.0
     restart: unless-stopped
     container_name: kcm-ui
     depends_on:
