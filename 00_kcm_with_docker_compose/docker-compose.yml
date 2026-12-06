@@ -150,6 +150,13 @@ services:
       KCM_CG_REBALANCE_RETENTION_DAYS: "30"
       KCM_CG_REBALANCE_MAX_GROUPS: "2000"
 
+      # Traffic anomalies of the topics (since 1.10.0), on the clusters with metrics enabled: 5 minutes after each traffic
+      # pass the latest traffic of each topic is compared with its weekly baseline. Spring cron with 6 fields, "-" turns
+      # it off; topics analysed per cluster (most messages over 7 days); zone of the weekly slots (empty: the JVM zone, UTC)
+      KCM_TRAFFIC_ANOMALY_CRON: "0 5/15 * * * *"
+      KCM_TRAFFIC_BASELINE_MAX_TOPICS: "200"
+      KCM_TRAFFIC_BASELINE_TIME_ZONE: ""
+
       # Log lines (since 1.8.0): "text" or "json" (one JSON object per line, with the request id)
       KCM_LOG_FORMAT: "text"
 

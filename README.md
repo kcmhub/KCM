@@ -276,6 +276,16 @@ On the clusters with metrics enabled, KCM compares the membership of each consum
 | `KCM_CG_REBALANCE_RETENTION_DAYS` | `30`          | Days the rebalances are kept; `0` keeps them forever.                                |
 | `KCM_CG_REBALANCE_MAX_GROUPS`     | `2000`        | Groups observed at most per cluster and pass (first ones by name).                  |
 
+### 🔸 Traffic anomalies (since 1.10.0)
+
+On the clusters with metrics enabled, KCM learns the usual traffic of each topic for every hour of the week (messages per second, last 6 weeks of traffic history) and records the spikes and drops lasting 45 minutes: band and markers in the topic chart, Traffic anomalies card of the Dashboard, alert rule Traffic anomaly. Nothing is reported during the first 3 days; the weekly profile needs 3 weeks of history (keep `KCM_RETENTION_TRAFFIC_DAYS` at 42 days or more).
+
+| Variable                          | Default          | Description                                                                          |
+| --------------------------------- | ---------------- | ------------------------------------------------------------------------------------ |
+| `KCM_TRAFFIC_ANOMALY_CRON`        | `0 5/15 * * * *` | When the traffic is compared with the baselines (Spring cron with 6 fields); `-` turns it off. |
+| `KCM_TRAFFIC_BASELINE_MAX_TOPICS` | `200`            | Topics analysed at most per cluster (most messages over the last 7 days).            |
+| `KCM_TRAFFIC_BASELINE_TIME_ZONE`  | empty            | Time zone of the weekly slots, for example `Europe/Paris` (empty: the JVM zone, UTC in the image). |
+
 ### 🔸 Logs, monitoring and JVM (since 1.8.0)
 
 Every log line of an HTTP request carries its request id: the `X-Request-Id` header of the request when it is a valid token (letters, digits, `. _ : -`, at most 128 characters), a generated one otherwise. The id is returned in the `X-Request-Id` response header and in the error bodies, and stored as the `traceId` of the audit events.
