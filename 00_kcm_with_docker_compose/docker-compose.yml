@@ -157,6 +157,18 @@ services:
       KCM_TRAFFIC_BASELINE_MAX_TOPICS: "200"
       KCM_TRAFFIC_BASELINE_TIME_ZONE: ""
 
+      # GitOps (since 1.11.0): Git repositories in DETECT mode are polled and their declarations read into memory, never
+      # copied to the database. Cache of the bare clones (empty: <temp dir>/kcm-gitops, disposable); lowest poll interval
+      # accepted; files and bytes read under the base path (beyond, the revision is not loaded); commits of a shallow
+      # fetch; memory of the parsed declarations; days the sync runs are kept
+      KCM_GITOPS_WORKDIR: ""
+      KCM_GITOPS_MIN_POLL_INTERVAL: "1m"
+      KCM_GITOPS_MAX_FILES: "20000"
+      KCM_GITOPS_MAX_BYTES: "64MB"
+      KCM_GITOPS_FETCH_DEPTH: "50"
+      KCM_GITOPS_CACHE_MAX_MB: "256"
+      KCM_GITOPS_RUN_RETENTION_DAYS: "90"
+
       # Log lines (since 1.8.0): "text" or "json" (one JSON object per line, with the request id)
       KCM_LOG_FORMAT: "text"
 
