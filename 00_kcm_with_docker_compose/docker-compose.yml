@@ -26,7 +26,7 @@ services:
       retries: 20
 
   kcm-api:
-    image: kafkaetech/kcm-api:1.9.0  # pinned: change both versions together to upgrade
+    image: kafkaetech/kcm-api:1.10.0  # pinned: change both versions together to upgrade
     restart: unless-stopped
     container_name: kcm-api
     depends_on:
@@ -143,6 +143,20 @@ services:
       KCM_CG_HEALTH_MAX_GROUPS: "2000"
       KCM_CG_STATE_OBSERVATION_RETENTION_DAYS: "30"
 
+      # Rebalance observation of the consumer groups (since 1.10.0), on the clusters with metrics enabled: every minute
+      # the membership of each group is compared with the previous pass. Spring cron with 6 fields, "-" turns it off;
+      # days the rebalances are kept (0 = forever); groups observed per cluster and pass
+      KCM_CG_REBALANCE_CRON: "0 * * * * *"
+      KCM_CG_REBALANCE_RETENTION_DAYS: "30"
+      KCM_CG_REBALANCE_MAX_GROUPS: "2000"
+
+      # Traffic anomalies of the topics (since 1.10.0), on the clusters with metrics enabled: 5 minutes after each traffic
+      # pass the latest traffic of each topic is compared with its weekly baseline. Spring cron with 6 fields, "-" turns
+      # it off; topics analysed per cluster (most messages over 7 days); zone of the weekly slots (empty: the JVM zone, UTC)
+      KCM_TRAFFIC_ANOMALY_CRON: "0 5/15 * * * *"
+      KCM_TRAFFIC_BASELINE_MAX_TOPICS: "200"
+      KCM_TRAFFIC_BASELINE_TIME_ZONE: ""
+
       # Log lines (since 1.8.0): "text" or "json" (one JSON object per line, with the request id)
       KCM_LOG_FORMAT: "text"
 
@@ -174,7 +188,7 @@ services:
       - kcm-net
 
   kcm-ui:
-    image: kafkaetech/kcm-ui:1.9.0
+    image: kafkaetech/kcm-ui:1.10.0
     restart: unless-stopped
     container_name: kcm-ui
     depends_on:

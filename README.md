@@ -110,10 +110,10 @@ kubectl create namespace kcm
 kubectl -n kcm create secret generic kcm-api-keys --from-file=keys
 
 # KCM with the embedded PostgreSQL and Redis
-helm upgrade --install kcm oci://registry-1.docker.io/kafkaetech/kcm --version 1.9.0 -n kcm   --set ingress.host=kcm.example.com   --set ui.runtimeConfig.apiUrl=http://kcm.example.com   --set ui.runtimeConfig.wsUrl=ws://kcm.example.com   --set postgres.enabled=true --set redis.enabled=true
+helm upgrade --install kcm oci://registry-1.docker.io/kafkaetech/kcm --version 1.10.0 -n kcm   --set ingress.host=kcm.example.com   --set ui.runtimeConfig.apiUrl=http://kcm.example.com   --set ui.runtimeConfig.wsUrl=ws://kcm.example.com   --set postgres.enabled=true --set redis.enabled=true
 ```
 
-The chart has no default password: the `admin` password is generated at install, `helm install` prints the command to read it. Every value is documented by `helm show values oci://registry-1.docker.io/kafkaetech/kcm --version 1.9.0`; the environment variables below go under `api.env` (the passwords under `api.secret`).
+The chart has no default password: the `admin` password is generated at install, `helm install` prints the command to read it. Every value is documented by `helm show values oci://registry-1.docker.io/kafkaetech/kcm --version 1.10.0`; the environment variables below go under `api.env` (the passwords under `api.secret`).
 
 ---
 
@@ -265,6 +265,26 @@ The Health tab of the Consumer Groups page analyzes every group on demand. Histo
 | `KCM_CG_HEALTH_TIME_BUDGET_MS`            | `30000` | Time budget of one analysis of the consumer groups and, since 1.9.0, of the topic hygiene. Raise it on a large cluster, lower it behind a proxy with a shorter HTTP timeout; what is not read in time is reported as partial. |
 | `KCM_CG_HEALTH_MAX_GROUPS`                | `2000`  | Groups analyzed at most; beyond that the result is truncated (first groups by name).                                                |
 | `KCM_CG_STATE_OBSERVATION_RETENTION_DAYS` | `30`    | Days a group no longer listed stays in the observed states, shown in the Disappeared section of the analysis.                       |
+
+### 🔸 Consumer group rebalances (since 1.10.0)
+
+On the clusters with metrics enabled, KCM compares the membership of each consumer group with the previous pass and records the rebalances, shown in the Health tab of the Consumer Groups page. Only the changes between two passes are seen: several fast rebalances make one event, and nothing is known before the first pass.
+
+| Variable                          | Default       | Description                                                                         |
+| --------------------------------- | ------------- | ----------------------------------------------------------------------------------- |
+| `KCM_CG_REBALANCE_CRON`           | `0 * * * * *` | When the membership is compared (Spring cron with 6 fields); `-` turns it off.       |
+| `KCM_CG_REBALANCE_RETENTION_DAYS` | `30`          | Days the rebalances are kept; `0` keeps them forever.                                |
+| `KCM_CG_REBALANCE_MAX_GROUPS`     | `2000`        | Groups observed at most per cluster and pass (first ones by name).                  |
+
+### 🔸 Traffic anomalies (since 1.10.0)
+
+On the clusters with metrics enabled, KCM learns the usual traffic of each topic for every hour of the week (messages per second, last 6 weeks of traffic history) and records the spikes and drops lasting 45 minutes: band and markers in the topic chart, Traffic anomalies card of the Dashboard, alert rule Traffic anomaly. Nothing is reported during the first 3 days; the weekly profile needs 3 weeks of history (keep `KCM_RETENTION_TRAFFIC_DAYS` at 42 days or more).
+
+| Variable                          | Default          | Description                                                                          |
+| --------------------------------- | ---------------- | ------------------------------------------------------------------------------------ |
+| `KCM_TRAFFIC_ANOMALY_CRON`        | `0 5/15 * * * *` | When the traffic is compared with the baselines (Spring cron with 6 fields); `-` turns it off. |
+| `KCM_TRAFFIC_BASELINE_MAX_TOPICS` | `200`            | Topics analysed at most per cluster (most messages over the last 7 days).            |
+| `KCM_TRAFFIC_BASELINE_TIME_ZONE`  | empty            | Time zone of the weekly slots, for example `Europe/Paris` (empty: the JVM zone, UTC in the image). |
 
 ### 🔸 Logs, monitoring and JVM (since 1.8.0)
 
