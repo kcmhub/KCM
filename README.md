@@ -286,6 +286,20 @@ On the clusters with metrics enabled, KCM learns the usual traffic of each topic
 | `KCM_TRAFFIC_BASELINE_MAX_TOPICS` | `200`            | Topics analysed at most per cluster (most messages over the last 7 days).            |
 | `KCM_TRAFFIC_BASELINE_TIME_ZONE`  | empty            | Time zone of the weekly slots, for example `Europe/Paris` (empty: the JVM zone, UTC in the image). |
 
+### 🔸 GitOps (since 1.11.0)
+
+A Git repository registered in *As code > Git repositories* is the source of the objects it declares. In `DETECT` mode KCM polls its branch and shows whether KCM holds what the head declares (applied by the CI with `POST /api/v1/iac/apply?revision=<commit>`, or marked as applied). The declarations are read from Git into memory, never copied to the database. The API container must reach the Git server (HTTPS or SSH).
+
+| Variable                        | Default | Description                                                                                       |
+| ------------------------------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `KCM_GITOPS_WORKDIR`            | empty   | Disposable cache of the bare clones, per instance (empty: `<temp dir>/kcm-gitops`).               |
+| `KCM_GITOPS_MIN_POLL_INTERVAL`  | `1m`    | Lowest poll interval accepted for a repository (`30s`, `5m`, `1h`).                               |
+| `KCM_GITOPS_MAX_FILES`          | `20000` | YAML or JSON files read at most under the base path; beyond, the revision is not loaded.          |
+| `KCM_GITOPS_MAX_BYTES`          | `64MB`  | Bytes read at most under the base path; beyond, the revision is not loaded.                        |
+| `KCM_GITOPS_FETCH_DEPTH`        | `50`    | Commits of a shallow fetch.                                                                       |
+| `KCM_GITOPS_CACHE_MAX_MB`       | `256`   | Memory of the parsed declarations, per instance.                                                  |
+| `KCM_GITOPS_RUN_RETENTION_DAYS` | `90`    | Days the sync runs of the repositories are kept.                                                  |
+
 ### 🔸 Logs, monitoring and JVM (since 1.8.0)
 
 Every log line of an HTTP request carries its request id: the `X-Request-Id` header of the request when it is a valid token (letters, digits, `. _ : -`, at most 128 characters), a generated one otherwise. The id is returned in the `X-Request-Id` response header and in the error bodies, and stored as the `traceId` of the audit events.
