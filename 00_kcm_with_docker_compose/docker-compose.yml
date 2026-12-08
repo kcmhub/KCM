@@ -157,6 +157,10 @@ services:
       KCM_TRAFFIC_BASELINE_MAX_TOPICS: "200"
       KCM_TRAFFIC_BASELINE_TIME_ZONE: ""
 
+      # Drift detection of the topics declared in Git repositories registered in KCM (since 1.11.0): every interval the
+      # topics are compared with the commit applied for their source. Duration such as 10m or 1h; "0" turns it off
+      KCM_IAC_DRIFT_INTERVAL: "10m"
+
       # Log lines (since 1.8.0): "text" or "json" (one JSON object per line, with the request id)
       KCM_LOG_FORMAT: "text"
 

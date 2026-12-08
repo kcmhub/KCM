@@ -286,6 +286,14 @@ On the clusters with metrics enabled, KCM learns the usual traffic of each topic
 | `KCM_TRAFFIC_BASELINE_MAX_TOPICS` | `200`            | Topics analysed at most per cluster (most messages over the last 7 days).            |
 | `KCM_TRAFFIC_BASELINE_TIME_ZONE`  | empty            | Time zone of the weekly slots, for example `Europe/Paris` (empty: the JVM zone, UTC in the image). |
 
+### 🔸 Drift detection of the topics declared in Git (since 1.11.0)
+
+For the Git repositories registered in KCM, KCM compares the topics they declare with Kafka against the commit applied for each repository: declared configurations only (a broker default is never a drift), partitions and replication factor. A drifted or deleted topic shows a drift label next to its IaC badge, a drift block in the topic detail and an entry in the Drift view; the alert rule IaC drift and the MCP tool `get_iac_drift` use it. Read only: KCM changes nothing. Declarations applied with Terraform or the API without a registered repository keep `terraform plan` as their check.
+
+| Variable                 | Default | Description                                                                      |
+| ------------------------ | ------- | -------------------------------------------------------------------------------- |
+| `KCM_IAC_DRIFT_INTERVAL` | `10m`   | How often the topics are compared (a duration such as `10m` or `1h`); `0` turns it off. |
+
 ### 🔸 Logs, monitoring and JVM (since 1.8.0)
 
 Every log line of an HTTP request carries its request id: the `X-Request-Id` header of the request when it is a valid token (letters, digits, `. _ : -`, at most 128 characters), a generated one otherwise. The id is returned in the `X-Request-Id` response header and in the error bodies, and stored as the `traceId` of the audit events.
