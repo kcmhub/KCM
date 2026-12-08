@@ -300,6 +300,14 @@ A Git repository registered in *As code > Git repositories* is the source of the
 | `KCM_GITOPS_CACHE_MAX_MB`       | `256`   | Memory of the parsed declarations, per instance.                                                  |
 | `KCM_GITOPS_RUN_RETENTION_DAYS` | `90`    | Days the sync runs of the repositories are kept.                                                  |
 
+### 🔸 Drift detection of the topics declared in Git (since 1.11.0)
+
+For the Git repositories registered in KCM, KCM compares the topics they declare with Kafka against the commit applied for each repository: declared configurations only (a broker default is never a drift), partitions and replication factor. A drifted or deleted topic shows a drift label next to its IaC badge, a drift block in the topic detail and an entry in the Drift view; the alert rule IaC drift and the MCP tool `get_iac_drift` use it. Read only: KCM changes nothing. Declarations applied with Terraform or the API without a registered repository keep `terraform plan` as their check.
+
+| Variable                 | Default | Description                                                                      |
+| ------------------------ | ------- | -------------------------------------------------------------------------------- |
+| `KCM_IAC_DRIFT_INTERVAL` | `10m`   | How often the topics are compared (a duration such as `10m` or `1h`); `0` turns it off. |
+
 ### 🔸 Logs, monitoring and JVM (since 1.8.0)
 
 Every log line of an HTTP request carries its request id: the `X-Request-Id` header of the request when it is a valid token (letters, digits, `. _ : -`, at most 128 characters), a generated one otherwise. The id is returned in the `X-Request-Id` response header and in the error bodies, and stored as the `traceId` of the audit events.
