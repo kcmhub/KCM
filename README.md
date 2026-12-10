@@ -327,6 +327,7 @@ KCM groups, Kafka clusters and their connections declared as code never hold a s
 | Variable              | Default | Description                                                        |
 | --------------------- | ------- | ------------------------------------------------------------------ |
 | `KCM_IAC_SECRETS_DIR` | (none)  | Directory of the secret files referenced by the KCM as code declarations. |
+| `KCM_IAC_SECRETS_GROUP_PREFIXES` | (none) | Since 1.11.0: files given to one KCM group by name prefix, `group=prefix[,prefix...][;group=...]` (a group by its name or its uid, e.g. `prod=prod-;sandbox=sbx-`). Only the objects of that group reference them. |
 
 ---
 
