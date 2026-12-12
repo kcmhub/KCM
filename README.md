@@ -110,10 +110,10 @@ kubectl create namespace kcm
 kubectl -n kcm create secret generic kcm-api-keys --from-file=keys
 
 # KCM with the embedded PostgreSQL and Redis
-helm upgrade --install kcm oci://registry-1.docker.io/kafkaetech/kcm --version 1.10.0 -n kcm   --set ingress.host=kcm.example.com   --set ui.runtimeConfig.apiUrl=http://kcm.example.com   --set ui.runtimeConfig.wsUrl=ws://kcm.example.com   --set postgres.enabled=true --set redis.enabled=true
+helm upgrade --install kcm oci://registry-1.docker.io/kafkaetech/kcm --version 1.11.0 -n kcm   --set ingress.host=kcm.example.com   --set ui.runtimeConfig.apiUrl=http://kcm.example.com   --set ui.runtimeConfig.wsUrl=ws://kcm.example.com   --set postgres.enabled=true --set redis.enabled=true
 ```
 
-The chart has no default password: the `admin` password is generated at install, `helm install` prints the command to read it. Every value is documented by `helm show values oci://registry-1.docker.io/kafkaetech/kcm --version 1.10.0`; the environment variables below go under `api.env` (the passwords under `api.secret`).
+The chart has no default password: the `admin` password is generated at install, `helm install` prints the command to read it. Every value is documented by `helm show values oci://registry-1.docker.io/kafkaetech/kcm --version 1.11.0`; the environment variables below go under `api.env` (the passwords under `api.secret`).
 
 ---
 
@@ -288,7 +288,9 @@ On the clusters with metrics enabled, KCM learns the usual traffic of each topic
 
 ### 🔸 GitOps (since 1.11.0)
 
-A Git repository registered in *As code > Git repositories* is the source of the objects it declares. In `DETECT` mode KCM polls its branch and shows whether KCM holds what the head declares (applied by the CI with `POST /api/v1/iac/apply?revision=<commit>`, or marked as applied). The declarations are read from Git into memory, never copied to the database. The API container must reach the Git server (HTTPS or SSH).
+A Git repository registered in *As code > Repositories* is the source of the objects it declares. In `DETECT` mode KCM polls its branch and shows whether KCM holds what the head declares (applied by the CI with `POST /api/v1/iac/apply?revision=<commit>`, or marked as applied). The declarations are read from Git into memory, never copied to the database. The API container must reach the Git server (HTTPS or SSH).
+
+Only the global administrators and the *writer* of a repository (a KCM service account named in its settings) may apply its source: a CI token that is not a global administrator must belong to the writer service account. Files and folders whose name starts with a dot (`.gitlab-ci.yml`, `.github/`) are ignored. In 1.12.0 a repository becomes a connection and its folders are attached to the platform or to one Kafka cluster; the repositories registered in 1.11.0 are re-attached from the UI.
 
 | Variable                        | Default | Description                                                                                       |
 | ------------------------------- | ------- | ------------------------------------------------------------------------------------------------- |
