@@ -110,10 +110,10 @@ kubectl create namespace kcm
 kubectl -n kcm create secret generic kcm-api-keys --from-file=keys
 
 # KCM with the embedded PostgreSQL and Redis
-helm upgrade --install kcm oci://registry-1.docker.io/kafkaetech/kcm --version 1.10.0 -n kcm   --set ingress.host=kcm.example.com   --set ui.runtimeConfig.apiUrl=http://kcm.example.com   --set ui.runtimeConfig.wsUrl=ws://kcm.example.com   --set postgres.enabled=true --set redis.enabled=true
+helm upgrade --install kcm oci://registry-1.docker.io/kafkaetech/kcm --version 1.11.0 -n kcm   --set ingress.host=kcm.example.com   --set ui.runtimeConfig.apiUrl=http://kcm.example.com   --set ui.runtimeConfig.wsUrl=ws://kcm.example.com   --set postgres.enabled=true --set redis.enabled=true
 ```
 
-The chart has no default password: the `admin` password is generated at install, `helm install` prints the command to read it. Every value is documented by `helm show values oci://registry-1.docker.io/kafkaetech/kcm --version 1.10.0`; the environment variables below go under `api.env` (the passwords under `api.secret`).
+The chart has no default password: the `admin` password is generated at install, `helm install` prints the command to read it. Every value is documented by `helm show values oci://registry-1.docker.io/kafkaetech/kcm --version 1.11.0`; the environment variables below go under `api.env` (the passwords under `api.secret`).
 
 ---
 
@@ -286,6 +286,30 @@ On the clusters with metrics enabled, KCM learns the usual traffic of each topic
 | `KCM_TRAFFIC_BASELINE_MAX_TOPICS` | `200`            | Topics analysed at most per cluster (most messages over the last 7 days).            |
 | `KCM_TRAFFIC_BASELINE_TIME_ZONE`  | empty            | Time zone of the weekly slots, for example `Europe/Paris` (empty: the JVM zone, UTC in the image). |
 
+### 🔸 GitOps (since 1.11.0)
+
+A Git repository registered in *As code > Repositories* is the source of the objects it declares. In `DETECT` mode KCM polls its branch and shows whether KCM holds what the head declares (applied by the CI with `POST /api/v1/iac/apply?revision=<commit>`, or marked as applied). The declarations are read from Git into memory, never copied to the database. The API container must reach the Git server (HTTPS or SSH).
+
+Only the global administrators and the *writer* of a repository (a KCM service account named in its settings) may apply its source: a CI token that is not a global administrator must belong to the writer service account. Files and folders whose name starts with a dot (`.gitlab-ci.yml`, `.github/`) are ignored. In 1.12.0 a repository becomes a connection and its folders are attached to the platform or to one Kafka cluster; the repositories registered in 1.11.0 are re-attached from the UI.
+
+| Variable                        | Default | Description                                                                                       |
+| ------------------------------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `KCM_GITOPS_WORKDIR`            | empty   | Disposable cache of the bare clones, per instance (empty: `<temp dir>/kcm-gitops`).               |
+| `KCM_GITOPS_MIN_POLL_INTERVAL`  | `1m`    | Lowest poll interval accepted for a repository (`30s`, `5m`, `1h`).                               |
+| `KCM_GITOPS_MAX_FILES`          | `20000` | YAML or JSON files read at most under the base path; beyond, the revision is not loaded.          |
+| `KCM_GITOPS_MAX_BYTES`          | `64MB`  | Bytes read at most under the base path; beyond, the revision is not loaded.                        |
+| `KCM_GITOPS_FETCH_DEPTH`        | `50`    | Commits of a shallow fetch.                                                                       |
+| `KCM_GITOPS_CACHE_MAX_MB`       | `256`   | Memory of the parsed declarations, per instance.                                                  |
+| `KCM_GITOPS_RUN_RETENTION_DAYS` | `90`    | Days the sync runs of the repositories are kept.                                                  |
+
+### 🔸 Drift detection of the topics declared in Git (since 1.11.0)
+
+For the Git repositories registered in KCM, KCM compares the topics they declare with Kafka against the commit applied for each repository: declared configurations only (a broker default is never a drift), partitions and replication factor. A drifted or deleted topic shows a drift label next to its IaC badge, a drift block in the topic detail and an entry in the Drift view; the alert rule IaC drift and the MCP tool `get_iac_drift` use it. Read only: KCM changes nothing. Declarations applied with Terraform or the API without a registered repository keep `terraform plan` as their check.
+
+| Variable                 | Default | Description                                                                      |
+| ------------------------ | ------- | -------------------------------------------------------------------------------- |
+| `KCM_IAC_DRIFT_INTERVAL` | `10m`   | How often the topics are compared (a duration such as `10m` or `1h`); `0` turns it off. |
+
 ### 🔸 Logs, monitoring and JVM (since 1.8.0)
 
 Every log line of an HTTP request carries its request id: the `X-Request-Id` header of the request when it is a valid token (letters, digits, `. _ : -`, at most 128 characters), a generated one otherwise. The id is returned in the `X-Request-Id` response header and in the error bodies, and stored as the `traceId` of the audit events.
@@ -305,6 +329,7 @@ KCM groups, Kafka clusters and their connections declared as code never hold a s
 | Variable              | Default | Description                                                        |
 | --------------------- | ------- | ------------------------------------------------------------------ |
 | `KCM_IAC_SECRETS_DIR` | (none)  | Directory of the secret files referenced by the KCM as code declarations. |
+| `KCM_IAC_SECRETS_GROUP_PREFIXES` | (none) | Since 1.11.0: files given to one KCM group by name prefix, `group=prefix[,prefix...][;group=...]` (a group by its name or its uid, e.g. `prod=prod-;sandbox=sbx-`). Only the objects of that group reference them. |
 
 ---
 
