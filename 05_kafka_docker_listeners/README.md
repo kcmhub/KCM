@@ -1,5 +1,7 @@
 # Kafka with Docker: why your client cannot connect, and the fix
 
+[![Kafka Docker Setup: Why Your Client Can't Connect (and the Fix)](https://img.youtube.com/vi/OxaOsl3A7OE/maxresdefault.jpg)](https://www.youtube.com/watch?v=OxaOsl3A7OE)
+
 One Kafka 4.4 broker, one compose file per step. What changes is the address Kafka gives to its clients.
 
 | Step | File | From your laptop | From another container |
